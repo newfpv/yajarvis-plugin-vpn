@@ -1,55 +1,72 @@
-<p align="center">
-  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest"><img src="assets/hero.png" alt="VPN — официальный плагин YaJarvis. VLESS или прокси SOCKS5 / HTTP / HTTPS только для выбранных сервисов. Алиса и дом — без задержек." width="100%"></a>
-</p>
+# VPN
 
-<p align="center">
-  <a href="#установка"><img src="assets/btn-install.png" height="44" alt="Установить из панели"></a>&nbsp;&nbsp;
-  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest"><img src="assets/btn-release.png" height="44" alt="Последний релиз"></a>&nbsp;&nbsp;
-  <a href="https://docs.neewfpv.com/yajarvis/"><img src="assets/btn-wiki.png" height="44" alt="Открыть Вики"></a>
-</p>
+**Официальный плагин [YaJarvis](https://github.com/newfpv/YaJarvis)** · Rust · v0.3.9
 
-<p align="center">
-  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest"><img src="https://img.shields.io/github/v/release/newfpv/yajarvis-plugin-vpn?style=flat-square&amp;label=release&amp;color=23232e&amp;labelColor=14141b" alt="Последний релиз"></a>
-  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/newfpv/yajarvis-plugin-vpn/release.yml?style=flat-square&amp;label=build&amp;color=23232e&amp;labelColor=14141b" alt="Сборка"></a>
-  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/stargazers"><img src="https://img.shields.io/github/stars/newfpv/yajarvis-plugin-vpn?style=flat-square&amp;color=23232e&amp;labelColor=14141b" alt="Звёзды"></a>
-  <img src="https://img.shields.io/badge/Rust-23232e?style=flat-square&amp;labelColor=14141b" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-23232e?style=flat-square&amp;labelColor=14141b" alt="Лицензия MIT"></a>
-</p>
+VLESS или прокси SOCKS5 / HTTP / HTTPS только для выбранных сервисов. Алиса и дом — без задержек.
 
-<br>
+[![release](https://img.shields.io/github/v/release/newfpv/yajarvis-plugin-vpn?color=23232e&labelColor=14141b&style=flat-square)](https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest)
+[![build](https://img.shields.io/github/actions/workflow/status/newfpv/yajarvis-plugin-vpn/release.yml?label=build&color=23232e&labelColor=14141b&style=flat-square)](https://github.com/newfpv/yajarvis-plugin-vpn/actions)
+[![license](https://img.shields.io/badge/license-MIT-23232e?color=23232e&labelColor=14141b&style=flat-square)](LICENSE)
 
-<p align="center">
-  <img src="assets/features.png" alt="Возможности плагина «VPN»" width="100%">
-</p>
-
-## Возможности
+## Что умеет
 
 - Подключение по ссылке VLESS (в том числе REALITY).
 - Или прокси SOCKS5 / HTTP / HTTPS.
 - Через туннель идут только выбранные сервисы, остальное — напрямую.
 - Работает на самой колонке, без роутера и компьютера.
 
+## Примеры
+
+| Скажите | Что будет |
+|---|---|
+| Gemini, ChatGPT | Через VPN |
+| Алиса, умный дом | Без задержек |
+| Telegram-бот | Как настроите |
+
 ## Установка
 
-1. Откройте панель колонки с [YaJarvis](https://github.com/newfpv/YaJarvis) 0.10.0 или новее.
-2. «Плагины» → «Каталог» → «VPN» → «Установить».
+1. Откройте панель колонки с YaJarvis 0.10.0 или новее.
+2. **Плагины → Каталог → VPN → Установить.**
 
-Колонка сама скачает архив из [последнего релиза](https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest), сверит контрольную сумму
-и будет обновлять плагин, когда выйдет новая версия. Подходят колонки на arm64 и armv7.
+Колонка скачает архив из [последнего релиза](https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest), сверит `SHA256SUMS` и дальше будет обновлять плагин сама.
 
 ## Настройки
 
-Настройки плагина — на его странице в панели колонки: «Плагины» → «VPN». Там же вход в аккаунт, если он нужен.
+Настраивается на странице плагина в панели: «Плагины» → «VPN». Там же вход в аккаунт, если он нужен.
 
-## Для разработчиков
+## Доступ
+
+- Отдельный процесс, общается с ядром по JSON-RPC через stdin/stdout.
+
+## Как устроен
+
+```
+plugin.json      манифест: id, версия, права
+plugin/src/      процесс плагина: JSON-RPC с ядром
+build.sh         сборка arm64 и armv7
+.github/         тесты, сборка и релиз по тегу
+```
+
+## Разработка
 
 ```sh
 cargo test --locked --workspace   # тесты
-sh build.sh                       # dist/jarvis-plugin-arm64.zip и armv7 (нужны Rust, zig и cargo-zigbuild)
+sh build.sh                       # dist/jarvis-plugin-arm64.zip и jarvis-plugin-armv7.zip
 ```
 
-Выпуск версии: поднимите `version` в `plugin.json`, поставьте тег `v<версия>` и отправьте его —
-GitHub Actions соберёт архив, `SHA256SUMS` и опубликует релиз. Каталог плагинов берёт версию из
-[`plugins/index.json`](https://github.com/newfpv/YaJarvis/blob/main/plugins/index.json) ядра — обновите её там же.
+Для `build.sh` нужны Rust, [zig](https://ziglang.org) и `cargo-zigbuild`.
 
-<p align="center"><sub>Официальный плагин <a href="https://github.com/newfpv/YaJarvis">YaJarvis</a> · MIT</sub></p>
+**Выпуск версии.** Поднимите `version` в `plugin.json` и отправьте тег:
+
+```sh
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+GitHub Actions соберёт архив и `SHA256SUMS` и опубликует релиз. Версию в каталоге обновите в
+[`plugins/index.json`](https://github.com/newfpv/YaJarvis/blob/main/plugins/index.json) ядра.
+
+Свой плагин можно начать с этого репозитория — как писать плагины, рассказано в [PLUGIN-AGENT.md](https://github.com/newfpv/YaJarvis/blob/main/docs/PLUGIN-AGENT.md).
+
+## Лицензия
+
+MIT
