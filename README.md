@@ -1,96 +1,55 @@
-# VPN на Rust: VLESS, REALITY, Vision и SOCKS5 / HTTP / HTTPS прокси
+<p align="center">
+  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest"><img src="assets/hero.png" alt="VPN — официальный плагин YaJarvis. VLESS или прокси SOCKS5 / HTTP / HTTPS только для выбранных сервисов. Алиса и дом — без задержек." width="100%"></a>
+</p>
 
-Отдельная необязательная библиотека `jarvis-vpn`, Cargo feature `vpn`.
-Работает внутри Rust-ядра через общий хост модулей. Не запускает Go/Xray,
-не устанавливает системный прокси и не меняет маршруты колонки.
+<p align="center">
+  <a href="#установка"><img src="assets/btn-install.png" height="44" alt="Установить из панели"></a>&nbsp;&nbsp;
+  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest"><img src="assets/btn-release.png" height="44" alt="Последний релиз"></a>&nbsp;&nbsp;
+  <a href="https://docs.neewfpv.com/yajarvis/"><img src="assets/btn-wiki.png" height="44" alt="Открыть Вики"></a>
+</p>
 
-Это Rust-реализация туннеля. Полная совместимость со всеми настройками прежнего
-Xray-модуля ещё не достигнута: ограничения перечислены ниже.
+<p align="center">
+  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest"><img src="https://img.shields.io/github/v/release/newfpv/yajarvis-plugin-vpn?style=flat-square&amp;label=release&amp;color=23232e&amp;labelColor=14141b" alt="Последний релиз"></a>
+  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/newfpv/yajarvis-plugin-vpn/release.yml?style=flat-square&amp;label=build&amp;color=23232e&amp;labelColor=14141b" alt="Сборка"></a>
+  <a href="https://github.com/newfpv/yajarvis-plugin-vpn/stargazers"><img src="https://img.shields.io/github/stars/newfpv/yajarvis-plugin-vpn?style=flat-square&amp;color=23232e&amp;labelColor=14141b" alt="Звёзды"></a>
+  <img src="https://img.shields.io/badge/Rust-23232e?style=flat-square&amp;labelColor=14141b" alt="Rust">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-23232e?style=flat-square&amp;labelColor=14141b" alt="Лицензия MIT"></a>
+</p>
 
-Поддерживается:
+<br>
 
-- VLESS TCP (`type=tcp` или `raw`) и WebSocket (`type=ws`);
-- прокси `socks5://` / `socks5h://` (без авторизации или `user:pass@`, домен назначения всегда передаётся прокси без локального DNS) и HTTP/HTTPS-прокси `http://` / `https://` через метод `CONNECT` (опционально `user:pass@` Basic Auth; для `https://` — `sni`/`peer` и `allowInsecure=1`);
-- для прокси `socks5://`, `http://` и `https://` работает только TCP (`udp: false` — как в XHTTP, голосовой звонок ChatGPT автоматически использует TCP-транспорт);
-- `security=none`, `tls` и `reality`, `encryption=none`;
-- REALITY: X25519, short ID, аутентификация сертификата HMAC-SHA512 и подписи Ed25519;
-- REALITY `fp=chrome`/`chrome133` и алиасы (`edge`, `safari`, `ios`, `android`, `random`, `randomized`, `qq`, `360`): Chrome 133 ClientHello, GREASE, перестановка расширений, X25519+ML-KEM-768 и Brotli для сертификатов; профиль закреплён, не обновляется сам;
-- REALITY `fp=firefox`/`firefox120`: профиль Firefox ClientHello;
-- Vision (`flow=xtls-rprx-vision` и TCP-алиас `xtls-rprx-vision-udp443`) поверх TCP с TLS 1.3/REALITY;
-- потоковое снятие Vision padding, независимый переход чтения/записи на raw TCP по границам TLS-записей;
-- TLS с проверкой сертификата и имени сервера, `sni`/`peer`, явный `allowInsecure=1`;
-- WebSocket `host` и `path`, бинарные сообщения, ограниченные буферы;
-- XHTTP (`type=xhttp`, `security=tls`, ALPN `h2`) для TCP: `packet-up` (также `auto` и режим по умолчанию) и `stream-one`; в `stream-one` поддерживаются совместимые дополнительные параметры `extra`;
-- локальный SOCKS5 CONNECT и UDP ASSOCIATE на `127.0.0.1`, обязательные случайные имя и пароль;
-- UDP через VLESS command 2 с границами пакетов, максимум 8190 байт, без прямой отправки наружу;
-- UDP-сессия привязана к TCP-авторизации, IP и порту клиента; фрагменты SOCKS не принимаются;
-- до 8 UDP-направлений на ассоциацию, 32 на весь модуль, ограниченные очереди и таймер простоя;
-- IPv4, IPv6 и передача домена назначения серверу VLESS без локального DNS этого домена;
-- максимум 64 соединения, включая незавершённые рукопожатия, по 15 секунд на SOCKS и подключение;
-- повторный запрос с той же ссылкой переиспользует слушатель;
-- изменение ссылки, её очистка и выключение плагина закрывают существующие соединения.
+<p align="center">
+  <img src="assets/features.png" alt="Возможности плагина «VPN»" width="100%">
+</p>
 
-Chrome/Firefox ClientHello для обычного `security=tls` (используется профиль `rustls`, при этом распространённые браузерные `fp` в ссылке принимаются), UDP с Vision (нужен XUDP), ML-DSA REALITY, gRPC,
-VLESS Encryption и WebSocket early data пока отсутствуют. ALPN для TCP допускает `h2`, `http/1.1` и `h2,http/1.1`; WebSocket требует `http/1.1`.
-Для XHTTP режим `stream-up`, REALITY, Vision, UDP и `extra` в режиме `packet-up` не поддерживаются. Для `stream-one` дополнительные параметры поддерживаются не полностью.
-Неподдержанный `fp` или неподходящие настройки сразу возвращают ошибку на проверке ссылки; модуль не пробует прямой маршрут.
-Chrome и Firefox REALITY доступны с `security=reality`; подписка ChatGPT использует его UDP-туннель для ICE/DTLS/RTP.
-REALITY требует явного SNI и `pbk`; `allowInsecure` не отключает его аутентификацию.
-Spider/fallback к сайту прикрытия не выполняется. Неверный ключ или short ID закрывает соединение.
+## Возможности
 
-REALITY использует отдельную vendored-зависимость rustls с закреплённым исходным commit, без глобальной
-замены TLS в ядре и других модулях. Источники и лицензии: `jarvis/modules/vpn/THIRD-PARTY.md`.
-
-## Выбор модуля
-
-```sh
-cd jarvis
-cargo build --release --target aarch64-unknown-linux-musl --features vpn
-cargo run -p jarvis --features vpn -- modules
-cargo test -p jarvis-vpn
-```
-
-Наличие feature добавляет код и манифест в сборку. Установка модуля из каталога
-включает его через `kind=module`, `id=main=provides[0]=vpn`.
-Дескриптор находится здесь, чтобы не изменять прежний нативный пакет `plugins/vpn`.
-Архив содержит только `plugin.json`; без feature ядро не сможет его запустить.
-Сборка без feature `vpn` не включает `jarvis-vpn`.
-
-Метод `vpn` принимает `{ "link": "vless://…" }` (или `socks5://…` / `socks5h://…` / `http://…` / `https://…`) и возвращает
-`{ "socks", "user", "pass", "udp", "info" }`; пустая ссылка возвращает `{}`.
-`udp` явно сообщает клиенту о возможности UDP; у Vision, XHTTP и прокси `socks5://`/`http://`/`https://` он `false`.
-`info` не содержит UUID, логин, пароль или исходную ссылку.
-Метод `vpn.validate` проверяет ссылку без открытия сокетов и изменения туннеля.
-
-Rust API `PUT /api/vless` использует проверку выбранного провайдера до сохранения.
-Неподдержанная ссылка оставляет текущие настройки и туннель. Очистка работает
-и без установленного провайдера. Проверка этим API прежнего native-провайдера,
-у которого нет `vpn.validate`, пока не поддерживается.
-Применение нового адреса не проверяет доступность сервера: соединение создаётся
-при первом SOCKS CONNECT. Отказ сервера не приводит к прямому подключению.
-
-Проверено локальными сетевыми тестами с VLESS-серверами TCP, TLS, WS и WSS,
-включая задержанный ответ VLESS, фрагментацию, недоверенный сертификат,
-авторизацию SOCKS, лимит соединений и остановку через хост плагинов.
-REALITY и Vision дополнительно проверяются против независимого Xray 26.3.27:
-`JARVIS_XRAY=/path/to/xray cargo test -p jarvis-vpn` включает эти тесты.
-Xray используется только как локальный тестовый сервер и не входит в прошивку.
-Гибридный обмен можно дополнительно проверить с внешним TLS-сайтом прикрытия, который принимает
-только X25519MLKEM768: соберите `jarvis/modules/vpn/test-peer/tls-cover.go`, задайте путь `JARVIS_TLS_COVER`.
-Реальная VLESS REALITY-ссылка с `fp=chrome` проверена HTTPS-запросом и облачным
-звонком ChatGPT с входящей речью, распознаванием и ответом Opus через Rust VPN.
+- Подключение по ссылке VLESS (в том числе REALITY).
+- Или прокси SOCKS5 / HTTP / HTTPS.
+- Через туннель идут только выбранные сервисы, остальное — напрямую.
+- Работает на самой колонке, без роутера и компьютера.
 
 ## Установка
 
-Официальный плагин [YaJarvis](https://github.com/newfpv/YaJarvis): панель колонки → «Плагины» → «Каталог» → «VPN» → «Установить».
-Колонка скачивает архив из [последнего релиза](https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest)
-и сверяет его контрольную сумму.
+1. Откройте панель колонки с [YaJarvis](https://github.com/newfpv/YaJarvis) 0.10.0 или новее.
+2. «Плагины» → «Каталог» → «VPN» → «Установить».
 
-## Выпуск версии
+Колонка сама скачает архив из [последнего релиза](https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest), сверит контрольную сумму
+и будет обновлять плагин, когда выйдет новая версия. Подходят колонки на arm64 и armv7.
 
-1. Поднимите `version` в `plugin.json` и `version` в `Cargo.toml`.
-2. Поставьте тег `v<версия>` и отправьте его: `git tag v1.2.3 && git push origin v1.2.3`.
-3. GitHub Actions соберёт архив и опубликует релиз. Каталог в ядре берёт версию из `plugins/index.json`
-   репозитория YaJarvis — обновите её там же.
+## Настройки
 
-Лицензия: MIT.
+Настройки плагина — на его странице в панели колонки: «Плагины» → «VPN». Там же вход в аккаунт, если он нужен.
+
+## Для разработчиков
+
+```sh
+cargo test --locked --workspace   # тесты
+sh build.sh                       # dist/jarvis-plugin-arm64.zip и armv7 (нужны Rust, zig и cargo-zigbuild)
+```
+
+Выпуск версии: поднимите `version` в `plugin.json`, поставьте тег `v<версия>` и отправьте его —
+GitHub Actions соберёт архив, `SHA256SUMS` и опубликует релиз. Каталог плагинов берёт версию из
+[`plugins/index.json`](https://github.com/newfpv/YaJarvis/blob/main/plugins/index.json) ядра — обновите её там же.
+
+<p align="center"><sub>Официальный плагин <a href="https://github.com/newfpv/YaJarvis">YaJarvis</a> · MIT</sub></p>
