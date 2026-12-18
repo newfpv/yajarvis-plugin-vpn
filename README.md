@@ -1,8 +1,8 @@
 # VPN
 
-**Официальный плагин [YaJarvis](https://github.com/newfpv/YaJarvis)** · Rust · v0.3.9
+**Официальный плагин [YaJarvis](https://github.com/newfpv/YaJarvis)** · Rust · v0.4.0
 
-VLESS или прокси SOCKS5 / HTTP / HTTPS только для выбранных сервисов. Алиса и дом — без задержек.
+WireGuard, VLESS, SOCKS5, HTTP и HTTPS для выбранных сервисов YaJarvis.
 
 [![release](https://img.shields.io/github/v/release/newfpv/yajarvis-plugin-vpn?color=23232e&labelColor=14141b&style=flat-square)](https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest)
 [![build](https://img.shields.io/github/actions/workflow/status/newfpv/yajarvis-plugin-vpn/release.yml?label=build&color=23232e&labelColor=14141b&style=flat-square)](https://github.com/newfpv/yajarvis-plugin-vpn/actions)
@@ -10,6 +10,7 @@ VLESS или прокси SOCKS5 / HTTP / HTTPS только для выбран
 
 ## Что умеет
 
+- Импорт клиентского профиля WireGuard. Туннель работает в процессе плагина.
 - Подключение по ссылке VLESS (в том числе REALITY).
 - Или прокси SOCKS5 / HTTP / HTTPS.
 - Через туннель идут только выбранные сервисы, остальное — напрямую.
@@ -32,7 +33,15 @@ VLESS или прокси SOCKS5 / HTTP / HTTPS только для выбран
 
 ## Настройки
 
-Настраивается на странице плагина в панели: «Плагины» → «VPN». Там же вход в аккаунт, если он нужен.
+Откройте **Подключения → VPN для Джарвиса** и выберите способ подключения. Отметьте нужные сервисы и нажмите **Проверить связь**.
+
+### WireGuard
+
+1. В панели с поддержкой WireGuard выберите вкладку **WireGuard** и клиентский файл `.conf` до 32 КиБ.
+2. Проверьте раздел `[Interface]` с адресом, закрытым ключом и одним или несколькими DNS (до трёх). В профиле нужен один `[Peer]` с ключом сервера, `Endpoint` и `AllowedIPs`. Маршруты должны включать адреса DNS и целевых сервисов.
+3. Нажмите **Подключить**. Дождитесь подтверждения соединения и отдельно проверьте доступность выбранных сервисов.
+
+Профиль содержит закрытый ключ и хранится в настройках колонки. Не публикуйте его и резервные копии. Плагин не выполняет команды из файла и не меняет системные маршруты.
 
 ## Доступ
 
