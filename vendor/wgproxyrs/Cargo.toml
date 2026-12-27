@@ -1,0 +1,18 @@
+[package]
+name = "wgproxyrs"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT"
+description = "Userspace WireGuard/AmneziaWG client behind a local SOCKS5 proxy (vendored fork, see README.md)"
+publish = false
+
+[dependencies]
+# v0.12.0. Fork of cloudflare/boringtun; with default parameters it is plain WireGuard.
+awgtun = { git = "https://github.com/AYastrebov/awgtun", rev = "738ce7e26b520dd621571e913a53bdc9795fc2f5" }
+base64 = "0.23.1"
+getrandom = "0.4"
+smoltcp = { version = "0.14.0", default-features = false, features = [
+    "std", "alloc", "medium-ip", "proto-ipv4", "proto-ipv6", "socket-tcp", "socket-udp", "socket-dns",
+] }
+tokio = { version = "1.54.1", features = ["full"] }
