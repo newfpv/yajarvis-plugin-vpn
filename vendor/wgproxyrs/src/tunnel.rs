@@ -18,7 +18,7 @@
 use std::io;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime};
 
 use awgtun::amnezia::{Amnezia3Config, ConfigError as AmneziaError};
 use awgtun::noise::{Tunn, TunnResult};
@@ -193,9 +193,21 @@ impl Transport for MemoryTransport {
     }
 }
 
+/// Forward step of the wall clock that makes the core's timestamps stale.
+const CLOCK_STEP: Duration = Duration::from_secs(2);
+
+fn wall_clock() -> Duration {
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default()
+}
+
 /// One WireGuard tunnel (single peer) over a [`Transport`].
 pub struct WgTunnel {
     tunn: Tunn,
+    new_tunn: Box<dyn Fn() -> Result<Tunn, AmneziaError> + Send>,
+    /// Both clocks as they were when `tunn` was created.
+    created: (Duration, Instant),
     transport: Box<dyn Transport>,
     dst_buf: Vec<u8>,
     recv_buf: Vec<u8>,
@@ -237,18 +249,22 @@ impl WgTunnel {
                 .reject_after_time
                 .hi_or(SESSION_TTL.as_secs() as u32),
         ));
-        let index = getrandom::u32().expect("OS random source");
-        let tunn = Tunn::new_with_amnezia3(
-            StaticSecret::from(private_key),
-            PublicKey::from(peer_public_key),
-            preshared_key,
-            persistent_keepalive,
-            index,
-            None,
-            amnezia,
-        )?;
+        let new_tunn = Box::new(move || {
+            Tunn::new_with_amnezia3(
+                StaticSecret::from(private_key),
+                PublicKey::from(peer_public_key),
+                preshared_key,
+                persistent_keepalive,
+                getrandom::u32().expect("OS random source"),
+                None,
+                amnezia.clone(),
+            )
+        });
+        let created = (wall_clock(), Instant::now());
         Ok(Self {
-            tunn,
+            tunn: new_tunn()?,
+            new_tunn,
+            created,
             transport,
             dst_buf: vec![0u8; MAX_PACKET],
             recv_buf: vec![0u8; MAX_PACKET],
@@ -266,8 +282,23 @@ impl WgTunnel {
         let _ = self.transport.send(&self.dst_buf[..len]);
     }
 
+    /// The core reads the wall clock once, at creation, and stamps handshakes
+    /// from it. A device without an RTC boots in 1970; the peer then drops every
+    /// handshake as a replay, even after NTP has fixed the clock. Start over
+    /// with a fresh core once the clock has stepped forward.
+    fn refresh_clock(&mut self) {
+        let (wall, at) = self.created;
+        if wall_clock() > wall + at.elapsed() + CLOCK_STEP
+            && let Ok(tunn) = (self.new_tunn)()
+        {
+            self.tunn = tunn;
+            self.created = (wall_clock(), Instant::now());
+        }
+    }
+
     /// Ask the peer for a handshake now (no-op if one is already in flight).
     pub fn initiate_handshake(&mut self) {
+        self.refresh_clock();
         let result = self
             .tunn
             .format_handshake_initiation(&mut self.dst_buf, false);
@@ -399,6 +430,24 @@ mod tests {
         assert!(client.is_up(), "client handshake must complete");
         assert!(peer.is_up(), "peer handshake must complete");
         assert!(client.handshake_age().is_some());
+    }
+
+    #[test]
+    fn wall_clock_step_restarts_the_handshake() {
+        let (ta, mut wire) = memory_pair();
+        let peer = public_from_private(&[7; 32]);
+        let mut client = WgTunnel::new([1; 32], peer, None, None, Box::new(ta));
+        let mut buf = [0u8; 256];
+        client.initiate_handshake();
+        assert_eq!(wire.recv(&mut buf).unwrap(), Some(148));
+        client.initiate_handshake();
+        assert_eq!(wire.recv(&mut buf).unwrap(), None, "already in flight");
+
+        client.created.0 = Duration::from_secs(15); // created in 1970
+        client.initiate_handshake();
+        assert_eq!(wire.recv(&mut buf).unwrap(), Some(148));
+        client.initiate_handshake();
+        assert_eq!(wire.recv(&mut buf).unwrap(), None, "only once per step");
     }
 
     #[test]
