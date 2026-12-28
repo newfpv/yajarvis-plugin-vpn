@@ -1,6 +1,6 @@
 # VPN
 
-**Официальный плагин [YaJarvis](https://github.com/newfpv/YaJarvis)** · Rust · v0.4.0
+**Официальный плагин [YaJarvis](https://github.com/newfpv/YaJarvis)** · Rust · v0.4.1
 
 WireGuard, AmneziaWG, VLESS, SOCKS5, HTTP и HTTPS для выбранных сервисов YaJarvis.
 

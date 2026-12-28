@@ -10,8 +10,8 @@ name = "plugin"
 path = "src/main.rs"
 
 [dependencies]
-jarvis-plugin-sdk = { git = "https://github.com/newfpv/YaJarvis", rev = "39354622904e103f2ba87820be292470f0109ea9", features = ["process"] }
-jarvis-vpn = { git = "https://github.com/newfpv/YaJarvis", rev = "39354622904e103f2ba87820be292470f0109ea9" }
+jarvis-plugin-sdk = { git = "https://github.com/newfpv/YaJarvis", rev = "aa28884cc8b881dc90ef477343f80b05fdbe0666", features = ["process"] }
+jarvis-vpn = { git = "https://github.com/newfpv/YaJarvis", rev = "aa28884cc8b881dc90ef477343f80b05fdbe0666" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
