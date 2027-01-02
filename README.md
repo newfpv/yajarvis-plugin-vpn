@@ -1,8 +1,8 @@
 # VPN
 
-**Официальный плагин [YaJarvis](https://github.com/newfpv/YaJarvis)** · Rust · v0.5.0
+**Официальный плагин [YaJarvis](https://github.com/newfpv/YaJarvis)** · Rust · v0.6.0
 
-WireGuard, AmneziaWG, VLESS, SOCKS5, HTTP и HTTPS для выбранных сервисов YaJarvis.
+WireGuard, AmneziaWG, VLESS, Hysteria2, SOCKS5, HTTP и HTTPS для выбранных сервисов YaJarvis.
 
 [![release](https://img.shields.io/github/v/release/newfpv/yajarvis-plugin-vpn?color=23232e&labelColor=14141b&style=flat-square)](https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest)
 [![build](https://img.shields.io/github/actions/workflow/status/newfpv/yajarvis-plugin-vpn/release.yml?label=build&color=23232e&labelColor=14141b&style=flat-square)](https://github.com/newfpv/yajarvis-plugin-vpn/actions)
@@ -11,7 +11,9 @@ WireGuard, AmneziaWG, VLESS, SOCKS5, HTTP и HTTPS для выбранных с�
 ## Что умеет
 
 - Импорт клиентского профиля WireGuard или AmneziaWG. Туннель работает в процессе плагина.
-- Подключение по ссылке VLESS (в том числе REALITY).
+- Подключение по ссылке VLESS, в том числе с REALITY и XHTTP.
+- Подключение по ссылке Hysteria2 (`hysteria2://` или `hy2://`).
+- Подписки со списком серверов и балансировщиками.
 - Или прокси SOCKS5 / HTTP / HTTPS.
 - Через туннель идут только выбранные сервисы, остальное — напрямую.
 - Работает на самой колонке, без роутера и компьютера.
@@ -27,13 +29,21 @@ WireGuard, AmneziaWG, VLESS, SOCKS5, HTTP и HTTPS для выбранных с�
 ## Установка
 
 1. Откройте панель колонки с YaJarvis 0.10.0 или новее.
-2. **Плагины → Каталог → VPN → Установить.**
+2. **Настройки → Каталог → VPN → Установить.**
 
 Колонка скачает архив из [последнего релиза](https://github.com/newfpv/yajarvis-plugin-vpn/releases/latest), сверит `SHA256SUMS` и дальше будет обновлять плагин сама.
 
 ## Настройки
 
-Откройте **Подключения → VPN для Джарвиса** и выберите способ подключения. Отметьте нужные сервисы и нажмите **Проверить связь**.
+Откройте страницу плагина **VPN** в настройках и выберите способ подключения. В блоке **Через VPN** включите нужные сервисы, потом нажмите **Проверить**.
+
+### VLESS и Hysteria2
+
+Вставьте ссылку в поле **Ссылка VPN или прокси** и нажмите **Сохранить**. Адрес подписки добавляется отдельно, в разделе **Подписки**.
+
+- Для Hysteria2 нужен YaJarvis 0.11.10 или новее.
+- XHTTP работает в режимах `auto` и `packet-up`. Режим `stream-up` пока недоступен.
+- VMess, Trojan, Shadowsocks и первая Hysteria не поддерживаются.
 
 ### WireGuard (нужен YaJarvis 0.11.0 или новее)
 
